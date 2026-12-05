@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  PRINCIPAL
+  BURSAR
+  PARENT
+}
+
+enum Form {
+  FORM_1
+  FORM_2
+  FORM_3
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MPESA
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ReminderStatus {
+  SENT
+  FAILED
+}
+
+model User {
+  id               String     @id @default(uuid())
+  email            String     @unique
+  passwordHash     String
+  fullName         String
+  phone            String?
+  role             Role
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  children         Student[]  @relation("Guardian")
+  paymentsRecorded Payment[]  @relation("RecordedBy")
+  paymentsVerified Payment[]  @relation("VerifiedBy")
+  auditLogs        AuditLog[]
+}
+
+model AcademicYear {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  startDate DateTime
+  endDate   DateTime
+  isCurrent Boolean  @default(false)
+  terms     Term[]
+}
+
+model Term {
+  id             String         @id @default(uuid())
+  academicYearId String
+  name           String
+  startDate      DateTime
+  endDate        DateTime
+  dueDate        DateTime
+
+  academicYear   AcademicYear   @relation(fields: [academicYearId], references: [id])
+  feeStructures  FeeStructure[]
+  invoices       Invoice[]
+
+  @@unique([academicYearId, name])
+}
+
+model Stream {
+  id       String    @id @default(uuid())
+  name     String    @unique
+  students Student[]
+}
+
+model Student {
+  id              String        @id @default(uuid())
+  admissionNumber String        @unique
+  firstName       String
+  lastName        String
+  form            Form
+  streamId        String
+  guardianId      String
+  status          StudentStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  stream          Stream        @relation(fields: [streamId], references: [id])
+  guardian        User          @relation("Guardian", fields: [guardianId], references: [id])
+  invoices        Invoice[]
+
+  @@index([guardianId])
+  @@index([form])
+  @@index([streamId])
+}
+
+model FeeStructure {
+  id     String    @id @default(uuid())
+  form   Form
+  termId String
+
+  term   Term      @relation(fields: [termId], references: [id])
+  items  FeeItem[]
+
+  @@unique([form, termId])
+}
+
+model FeeItem {
+  id             String       @id @default(uuid())
+  feeStructureId String
+  name           String
+  amount         Decimal      @db.Decimal(12, 2)
+
+  feeStructure   FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id          String        @id @default(uuid())
+  studentId   String
+  termId      String
+  totalAmount Decimal       @db.Decimal(12, 2)
+  amountPaid  Decimal       @default(0) @db.Decimal(12, 2)
+  status      InvoiceStatus @default(UNPAID)
+  dueDate     DateTime
+  createdAt   DateTime      @default(now())
+
+  student     Student       @relation(fields: [studentId], references: [id])
+  term        Term          @relation(fields: [termId], references: [id])
+  payments    Payment[]
+  reminders   ReminderLog[]
+
+  @@unique([studentId, termId])
+  @@index([status])
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  invoiceId    String
+  amount       Decimal       @db.Decimal(12, 2)
+  method       PaymentMethod
+  reference    String?       @unique
+  status       PaymentStatus @default(PENDING)
+  notes        String?
+  recordedById String
+  verifiedById String?
+  verifiedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  invoice      Invoice       @relation(fields: [invoiceId], references: [id])
+  recordedBy   User          @relation("RecordedBy", fields: [recordedById], references: [id])
+  verifiedBy   User?         @relation("VerifiedBy", fields: [verifiedById], references: [id])
+  receipt      Receipt?
+
+  @@index([invoiceId])
+  @@index([status])
+}
+
+model Receipt {
+  id            String   @id @default(uuid())
+  receiptNumber String   @unique
+  paymentId     String   @unique
+  issuedAt      DateTime @default(now())
+
+  payment       Payment  @relation(fields: [paymentId], references: [id])
+}
+
+model ReminderLog {
+  id        String         @id @default(uuid())
+  invoiceId String
+  channel   String         @default("EMAIL")
+  status    ReminderStatus
+  error     String?
+  sentAt    DateTime       @default(now())
+
+  invoice   Invoice        @relation(fields: [invoiceId], references: [id])
+
+  @@index([invoiceId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([entity, entityId])
+}
