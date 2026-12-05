@@ -1,0 +1,174 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+# If you run this file twice, change this email, because emails must be unique.
+@newEmail = accountant1@school.test
+
+### Login as admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@school.test",
+  "password": "{{password}}"
+}
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### List all users (admin)
+GET {{baseUrl}}/users
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### List only parents (admin)
+GET {{baseUrl}}/users?role=PARENT
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### Create a staff account (admin)
+# @name createStaff
+POST {{baseUrl}}/users
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{newEmail}}",
+  "fullName": "Alice Wambui",
+  "phone": "0711000000",
+  "role": "BURSAR",
+  "password": "Clerk2026"
+}
+
+### Get that user by id
+GET {{baseUrl}}/users/{{createStaff.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### Update name and phone
+PATCH {{baseUrl}}/users/{{createStaff.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Alice W. Njoroge",
+  "phone": "0711999999"
+}
+
+### The new user can log in
+# @name loginNewStaff
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{newEmail}}",
+  "password": "Clerk2026"
+}
+
+### Deactivate the new user
+PATCH {{baseUrl}}/users/{{createStaff.response.body.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### EXPECT 401: deactivated user cannot log in
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{newEmail}}",
+  "password": "Clerk2026"
+}
+
+### EXPECT 401: old token of the deactivated user is rejected at once
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{loginNewStaff.response.body.accessToken}}
+
+### Reactivate the new user
+PATCH {{baseUrl}}/users/{{createStaff.response.body.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": true
+}
+
+### Reset the new user's password
+PATCH {{baseUrl}}/users/{{createStaff.response.body.id}}/password
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "newPassword": "Fresh2026Pass"
+}
+
+### Audit log (admin)
+GET {{baseUrl}}/audit-logs?limit=20
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### EXPECT 403: bursar cannot list users
+GET {{baseUrl}}/users
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 403: bursar cannot read the audit log
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/users
+
+### EXPECT 409: duplicate email
+POST {{baseUrl}}/users
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "fullName": "Duplicate Person",
+  "role": "BURSAR",
+  "password": "Clerk2026"
+}
+
+### EXPECT 400: weak password
+POST {{baseUrl}}/users
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "weak@school.test",
+  "fullName": "Weak Password",
+  "role": "BURSAR",
+  "password": "short"
+}
+
+### EXPECT 400: PARENT is not a staff role
+POST {{baseUrl}}/users
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "parentrole@school.test",
+  "fullName": "Wrong Role",
+  "role": "PARENT",
+  "password": "Clerk2026"
+}
+
+### EXPECT 400: admin cannot deactivate themselves
+PATCH {{baseUrl}}/users/{{loginAdmin.response.body.user.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### EXPECT 400: invalid id format
+GET {{baseUrl}}/users/not-a-uuid
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}

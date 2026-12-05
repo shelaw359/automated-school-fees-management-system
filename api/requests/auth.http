@@ -1,0 +1,74 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+
+### Health check (public, no login needed)
+GET {{baseUrl}}/health
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### Who am I? (bursar token)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Login as parent (Jane Kamau)
+# @name loginParent
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "password": "{{password}}"
+}
+
+### Who am I? (parent token)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{loginParent.response.body.accessToken}}
+
+### Login as admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@school.test",
+  "password": "{{password}}"
+}
+
+### Login as principal
+# @name loginPrincipal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "principal@school.test",
+  "password": "{{password}}"
+}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/auth/me
+
+### EXPECT 401: wrong password
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "wrong-password"
+}
+
+### EXPECT 400: invalid email format
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "{{password}}"
+}
