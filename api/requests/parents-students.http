@@ -1,0 +1,272 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+# If you run this file twice, change these two, because they must be unique.
+@newParentEmail = mercy.achieng@school.test
+@newAdmission = 2026/006
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### Login as principal
+# @name loginPrincipal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "principal@school.test",
+  "password": "{{password}}"
+}
+
+### Login as admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Jane Kamau (parent with two children)
+# @name loginJane
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "password": "{{password}}"
+}
+
+### List streams (sorted by name: East, North, South, West)
+# @name streams
+GET {{baseUrl}}/streams
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Register a new parent (bursar)
+# @name createParent
+POST {{baseUrl}}/parents
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{newParentEmail}}",
+  "fullName": "Mercy Achieng",
+  "phone": "0722000000",
+  "password": "Parent2026"
+}
+
+### List parents, search "kamau"
+GET {{baseUrl}}/parents?search=kamau
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Register a student linked to the new parent (stream = first in the list, East)
+# @name createStudent
+POST {{baseUrl}}/students
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "admissionNumber": "{{newAdmission}}",
+  "firstName": "Daniel",
+  "lastName": "Achieng",
+  "form": "FORM_2",
+  "streamId": "{{streams.response.body.$[0].id}}",
+  "guardianId": "{{createParent.response.body.id}}"
+}
+
+### View the new parent with their children
+GET {{baseUrl}}/parents/{{createParent.response.body.id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### List all students
+GET {{baseUrl}}/students
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Filter: Form 3 only
+GET {{baseUrl}}/students?form=FORM_3
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Search by name
+# @name findKamau
+GET {{baseUrl}}/students?search=kamau
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Find Faith Otieno (a child of a different parent)
+# @name findFaith
+GET {{baseUrl}}/students?search=otieno
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Get one student
+GET {{baseUrl}}/students/{{createStudent.response.body.id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Correct the form (stream must stay the same)
+PATCH {{baseUrl}}/students/{{createStudent.response.body.id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_3"
+}
+
+### Sending a streamId is ignored: the stream is permanent (check the response stream is unchanged)
+PATCH {{baseUrl}}/students/{{createStudent.response.body.id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "streamId": "{{streams.response.body.$[3].id}}"
+}
+
+### Principal can read students
+GET {{baseUrl}}/students
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### PARENT PORTAL: Jane sees only her two children
+GET {{baseUrl}}/my/children
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### PARENT PORTAL: Jane opens one of her own children
+GET {{baseUrl}}/my/children/{{findKamau.response.body.$.data[0].id}}
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### The new parent can log in
+# @name loginMercy
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{newParentEmail}}",
+  "password": "Parent2026"
+}
+
+### PARENT PORTAL: the new parent sees only their own child
+GET {{baseUrl}}/my/children
+Authorization: Bearer {{loginMercy.response.body.accessToken}}
+
+### EXPECT 404: Jane tries to open Faith Otieno (not her child)
+GET {{baseUrl}}/my/children/{{findFaith.response.body.$.data[0].id}}
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot use the staff student list
+GET {{baseUrl}}/students
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot list parents
+GET {{baseUrl}}/parents
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: staff cannot use the parent portal route
+GET {{baseUrl}}/my/children
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 403: principal cannot register students
+POST {{baseUrl}}/students
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "admissionNumber": "2026/900",
+  "firstName": "No",
+  "lastName": "Access",
+  "form": "FORM_1",
+  "streamId": "{{streams.response.body.$[0].id}}",
+  "guardianId": "{{createParent.response.body.id}}"
+}
+
+### EXPECT 403: bursar cannot add streams (admin only)
+POST {{baseUrl}}/streams
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Central"
+}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/my/children
+
+### EXPECT 409: duplicate admission number
+POST {{baseUrl}}/students
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "admissionNumber": "2026/001",
+  "firstName": "Copy",
+  "lastName": "Cat",
+  "form": "FORM_1",
+  "streamId": "{{streams.response.body.$[0].id}}",
+  "guardianId": "{{createParent.response.body.id}}"
+}
+
+### EXPECT 409: duplicate parent email
+POST {{baseUrl}}/parents
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "fullName": "Another Jane",
+  "password": "Parent2026"
+}
+
+### EXPECT 400: weak parent password
+POST {{baseUrl}}/parents
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "weak.parent@school.test",
+  "fullName": "Weak Password",
+  "password": "short"
+}
+
+### EXPECT 400: guardian must be a parent (using the bursar's own id)
+POST {{baseUrl}}/students
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "admissionNumber": "2026/901",
+  "firstName": "Wrong",
+  "lastName": "Guardian",
+  "form": "FORM_1",
+  "streamId": "{{streams.response.body.$[0].id}}",
+  "guardianId": "{{loginBursar.response.body.user.id}}"
+}
+
+### EXPECT 400: stream does not exist
+POST {{baseUrl}}/students
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "admissionNumber": "2026/902",
+  "firstName": "Lost",
+  "lastName": "Stream",
+  "form": "FORM_1",
+  "streamId": "00000000-0000-4000-8000-000000000000",
+  "guardianId": "{{createParent.response.body.id}}"
+}
+
+### EXPECT 400: invalid form value
+POST {{baseUrl}}/students
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "admissionNumber": "2026/903",
+  "firstName": "Bad",
+  "lastName": "Form",
+  "form": "FORM_4",
+  "streamId": "{{streams.response.body.$[0].id}}",
+  "guardianId": "{{createParent.response.body.id}}"
+}
