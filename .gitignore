@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+*.tsbuildinfo
+.DS_Store
+
+# Prisma client is generated, never committed
+api/src/generated/
+
+# Agent folders created by `prisma skills sync`
+api/.agents/
+api/.claude/
+api/.cursor/
+api/.devin/
