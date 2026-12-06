@@ -1,0 +1,334 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+# References must be unique. If you run this file twice, change these three
+# (or start fresh with: npx prisma migrate reset, which wipes and reseeds the LOCAL database).
+@cashRef = CASH-TEST-001
+@mpesaRef = TEST1234567
+@rejectRef = REJECT-TEST-01
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### Login as principal
+# @name loginPrincipal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "principal@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Peter Otieno (parent of Faith, Form 2 North)
+# @name loginPeter
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "peter.otieno@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Jane Kamau (a different parent)
+# @name loginJane
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "password": "{{password}}"
+}
+
+### Pending payments: the seeded M-Pesa payment (8000.00, ref QWE123ABCD) is listed
+GET {{baseUrl}}/payments?status=PENDING
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Faith Otieno's invoice (total 28000.00, nothing verified yet)
+# @name faithInvoice
+GET {{baseUrl}}/invoices?search=otieno
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Brian Kamau's invoice (total 29000.00, paid 10000.00, balance 19000.00)
+# @name brianInvoice
+GET {{baseUrl}}/invoices?search=brian
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 1. Record a cash payment of 5000 for Faith (status PENDING, balance unchanged)
+# @name recordCash
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{faithInvoice.response.body.$.data[0].id}}",
+  "amount": 5000,
+  "method": "CASH",
+  "reference": "{{cashRef}}",
+  "notes": "Paid at the school office"
+}
+
+### Invoice is still unchanged: paid 0.00 (a pending payment does not count)
+GET {{baseUrl}}/invoices/{{faithInvoice.response.body.$.data[0].id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 2. Verify it: invoice becomes PARTIAL, paid 5000.00, and a receipt is issued
+# @name verifyCash
+POST {{baseUrl}}/payments/{{recordCash.response.body.id}}/verify
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Invoice now: PARTIAL, paid 5000.00, balance 23000.00
+GET {{baseUrl}}/invoices/{{faithInvoice.response.body.$.data[0].id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 3. Verify the seeded M-Pesa payment (8000.00): paid becomes 13000.00
+# @name seededPending
+GET {{baseUrl}}/payments?search=QWE123ABCD
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+###
+# @name verifySeeded
+POST {{baseUrl}}/payments/{{seededPending.response.body.$.data[0].id}}/verify
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 4. Record and verify the final 15000.00: invoice becomes PAID, balance 0.00
+# @name recordFinal
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{faithInvoice.response.body.$.data[0].id}}",
+  "amount": 15000,
+  "method": "MPESA",
+  "reference": "{{mpesaRef}}"
+}
+
+###
+# @name verifyFinal
+POST {{baseUrl}}/payments/{{recordFinal.response.body.id}}/verify
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Invoice is PAID
+GET {{baseUrl}}/invoices/{{faithInvoice.response.body.$.data[0].id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### RECEIPTS: staff view of the first receipt (balanceAfter 23000.00)
+GET {{baseUrl}}/receipts/{{verifyCash.response.body.receipt.receiptNumber}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Principal can read receipts too
+GET {{baseUrl}}/receipts/{{verifyFinal.response.body.receipt.receiptNumber}}
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### PARENT PORTAL: Peter sees Faith's account with all three verified payments and receipts
+# @name peterChildren
+GET {{baseUrl}}/my/children
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+###
+GET {{baseUrl}}/my/children/{{peterChildren.response.body.$[0].id}}/account
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+### PARENT PORTAL: Peter opens his own receipt
+GET {{baseUrl}}/my/receipts/{{verifyCash.response.body.receipt.receiptNumber}}
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+### EXPECT 404: Jane tries to open Peter's receipt
+GET {{baseUrl}}/my/receipts/{{verifyCash.response.body.receipt.receiptNumber}}
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### REJECT FLOW: record 1000 for Brian
+# @name recordReject
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 1000,
+  "method": "BANK_TRANSFER",
+  "reference": "{{rejectRef}}"
+}
+
+### Reject it with a reason
+POST {{baseUrl}}/payments/{{recordReject.response.body.id}}/reject
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Bank slip does not match the school account"
+}
+
+### Brian's invoice is unchanged: paid still 10000.00
+GET {{baseUrl}}/invoices/{{brianInvoice.response.body.$.data[0].id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Principal can list all payments
+GET {{baseUrl}}/payments
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### Audit trail of everything above (log in as admin first if you want to run this)
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@school.test",
+  "password": "{{password}}"
+}
+
+###
+GET {{baseUrl}}/audit-logs?limit=20
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+
+### EXPECT 409: verify the same payment twice
+POST {{baseUrl}}/payments/{{recordCash.response.body.id}}/verify
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 409: verify a rejected payment
+POST {{baseUrl}}/payments/{{recordReject.response.body.id}}/verify
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 409: reject a payment that is already verified
+POST {{baseUrl}}/payments/{{recordCash.response.body.id}}/reject
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Too late"
+}
+
+### EXPECT 409: pay an invoice that is already fully paid
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{faithInvoice.response.body.$.data[0].id}}",
+  "amount": 100,
+  "method": "CASH"
+}
+
+### EXPECT 400: more than the outstanding balance (Brian owes 19000.00)
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 20000,
+  "method": "CASH"
+}
+
+### EXPECT 409: duplicate reference, typed in lower case
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 100,
+  "method": "MPESA",
+  "reference": "qwe123abcd"
+}
+
+### EXPECT 400: M-Pesa payment without a reference
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 100,
+  "method": "MPESA"
+}
+
+### EXPECT 400: negative amount
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": -50,
+  "method": "CASH"
+}
+
+### EXPECT 400: three decimal places
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 100.123,
+  "method": "CASH"
+}
+
+### EXPECT 400: invalid payment method
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 100,
+  "method": "BITCOIN"
+}
+
+### EXPECT 400: rejection without a reason
+POST {{baseUrl}}/payments/{{recordReject.response.body.id}}/reject
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+}
+
+### EXPECT 404: verify a payment that does not exist
+POST {{baseUrl}}/payments/00000000-0000-4000-8000-000000000000/verify
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 404: receipt number that does not exist
+GET {{baseUrl}}/receipts/RCT-2026-999999
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 403: principal cannot record payments
+POST {{baseUrl}}/payments
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "invoiceId": "{{brianInvoice.response.body.$.data[0].id}}",
+  "amount": 100,
+  "method": "CASH"
+}
+
+### EXPECT 403: principal cannot verify payments
+POST {{baseUrl}}/payments/{{recordReject.response.body.id}}/verify
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot list payments
+GET {{baseUrl}}/payments
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot verify payments
+POST {{baseUrl}}/payments/{{recordReject.response.body.id}}/verify
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot use the staff receipt route
+GET {{baseUrl}}/receipts/{{verifyCash.response.body.receipt.receiptNumber}}
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+### EXPECT 403: staff cannot use the parent receipt route
+GET {{baseUrl}}/my/receipts/{{verifyCash.response.body.receipt.receiptNumber}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/payments

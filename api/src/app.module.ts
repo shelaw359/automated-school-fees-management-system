@@ -8,7 +8,9 @@ import { AuthModule } from "./auth/auth.module.js";
 import { FeeStructuresModule } from "./fee-structures/fee-structures.module.js";
 import { InvoicesModule } from "./invoices/invoices.module.js";
 import { ParentsModule } from "./parents/parents.module.js";
+import { PaymentsModule } from "./payments/payments.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
+import { ReceiptsModule } from "./receipts/receipts.module.js";
 import { StreamsModule } from "./streams/streams.module.js";
 import { StudentsModule } from "./students/students.module.js";
 import { UsersModule } from "./users/users.module.js";
@@ -26,6 +28,8 @@ import { UsersModule } from "./users/users.module.js";
     AcademicModule,
     FeeStructuresModule,
     InvoicesModule,
+    PaymentsModule,
+    ReceiptsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
