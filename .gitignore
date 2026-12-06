@@ -12,3 +12,6 @@ api/.agents/
 api/.claude/
 api/.cursor/
 api/.devin/
+
+# Request files that contain real secrets
+api/requests/*.local.http

@@ -332,3 +332,14 @@ Authorization: Bearer {{loginBursar.response.body.accessToken}}
 
 ### EXPECT 401: no token
 GET {{baseUrl}}/payments
+
+
+
+### CLEAN UP: reject the stray 100.00 test payment
+POST {{baseUrl}}/payments/80e60b1c-b827-41f4-944d-7c7ee99a254e/reject
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Test payment recorded by mistake"
+}

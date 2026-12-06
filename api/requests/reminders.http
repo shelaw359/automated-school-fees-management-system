@@ -1,0 +1,111 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### Login as principal
+# @name loginPrincipal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "principal@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Jane Kamau (owes for Brian and Mary)
+# @name loginJane
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Peter Otieno (his child Faith is fully paid, so no reminder)
+# @name loginPeter
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "peter.otieno@school.test",
+  "password": "{{password}}"
+}
+
+### 1. PREVIEW: who would be reminded now (nothing is sent)
+### Expect Grace Wanjiru (Amina, 27500.00) and Jane Kamau (Brian 19000.00 + Mary 27500.00 = 46500.00)
+### If Faith's invoice is still partly paid, Peter Otieno appears too
+GET {{baseUrl}}/reminders/preview
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 2. SEND REMINDERS NOW. Look at the server terminal: the emails are printed there
+POST {{baseUrl}}/reminders/run
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 3. PREVIEW again: empty, because everyone was reminded just now (7-day rule)
+GET {{baseUrl}}/reminders/preview
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 4. RUN again: nothing new is sent
+POST {{baseUrl}}/reminders/run
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### 5. HISTORY: every reminder, newest first (channel CONSOLE means printed, not emailed)
+GET {{baseUrl}}/reminders
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### History: delivered reminders only
+GET {{baseUrl}}/reminders?status=SENT
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Principal can read the preview and history
+GET {{baseUrl}}/reminders/preview
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+###
+GET {{baseUrl}}/reminders
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### PARENT PORTAL: Jane sees her two reminders (Brian and Mary), and nobody else's
+GET {{baseUrl}}/my/reminders
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### PARENT PORTAL: Peter was never reminded: empty list
+GET {{baseUrl}}/my/reminders
+Authorization: Bearer {{loginPeter.response.body.accessToken}}
+
+### EXPECT 403: principal can look but cannot send
+POST {{baseUrl}}/reminders/run
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot preview
+GET {{baseUrl}}/reminders/preview
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot send reminders
+POST {{baseUrl}}/reminders/run
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot read the staff history
+GET {{baseUrl}}/reminders
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: staff cannot use the parent route
+GET {{baseUrl}}/my/reminders
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 400: invalid status filter
+GET {{baseUrl}}/reminders?status=MAYBE
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/reminders/preview
