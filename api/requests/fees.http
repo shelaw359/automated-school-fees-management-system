@@ -1,0 +1,326 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+# If you run this file twice, change this year name, because it must be unique.
+@newYear = 2027
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### Login as principal
+# @name loginPrincipal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "principal@school.test",
+  "password": "{{password}}"
+}
+
+### Login as admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Jane Kamau (two children: Mary in Form 1, Brian in Form 3)
+# @name loginJane
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "password": "{{password}}"
+}
+
+### Academic calendar (any logged-in user)
+# @name years
+GET {{baseUrl}}/academic-years
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Fee structures for the seeded 2026 Term 3 (3 forms; totals 27500.00 / 28000.00 / 29000.00)
+# @name seededStructures
+GET {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Invoices for the seeded term: bursar view
+GET {{baseUrl}}/invoices
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Invoices filtered: Form 3 only
+GET {{baseUrl}}/invoices?form=FORM_3
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Invoices filtered: partly paid only (Brian)
+GET {{baseUrl}}/invoices?status=PARTIAL
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Invoices: search by name
+# @name findKamau
+GET {{baseUrl}}/invoices?search=kamau
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### One invoice with its payments
+GET {{baseUrl}}/invoices/{{findKamau.response.body.$.data[0].id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### PARENT PORTAL (run before the 2027 steps): Jane's combined summary
+### First run, expect totalFees 56500.00, totalPaid 10000.00, balance 46500.00
+GET {{baseUrl}}/my/summary
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### PARENT PORTAL: Jane lists her children
+# @name janeChildren
+GET {{baseUrl}}/my/children
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### PARENT PORTAL: Brian's account (second child: Form 3, paid 10000.00 of 29000.00)
+GET {{baseUrl}}/my/children/{{janeChildren.response.body.$[1].id}}/account
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### Find Faith Otieno's student id (a child of a different parent)
+# @name findFaith
+GET {{baseUrl}}/students?search=otieno
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 404: Jane tries to open Faith's account
+GET {{baseUrl}}/my/children/{{findFaith.response.body.$.data[0].id}}/account
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### NEW YEAR FLOW: admin creates an academic year
+# @name createYear
+POST {{baseUrl}}/academic-years
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "{{newYear}}",
+  "startDate": "2027-01-04",
+  "endDate": "2027-11-19",
+  "isCurrent": false
+}
+
+### Admin adds Term 1 to the new year
+# @name createTerm
+POST {{baseUrl}}/academic-years/{{createYear.response.body.id}}/terms
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Term 1",
+  "startDate": "2027-01-04",
+  "endDate": "2027-04-02",
+  "dueDate": "2027-01-29"
+}
+
+### Bursar creates the Form 1 fee structure for that term (total 26500.00)
+# @name createStructure
+POST {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_1",
+  "termId": "{{createTerm.response.body.id}}",
+  "items": [
+    { "name": "Tuition", "amount": 21000 },
+    { "name": "Activities", "amount": 3000 },
+    { "name": "Library and ICT", "amount": 2500.50 }
+  ]
+}
+
+### Fees can still be changed while no invoices exist (total becomes 26000.50)
+PUT {{baseUrl}}/fee-structures/{{createStructure.response.body.id}}/items
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "name": "Tuition", "amount": 21000 },
+    { "name": "Activities", "amount": 2500 },
+    { "name": "Library and ICT", "amount": 2500.50 }
+  ]
+}
+
+### Generate invoices for the new term (expect created: 2, the Form 1 students)
+POST {{baseUrl}}/invoices/generate
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "termId": "{{createTerm.response.body.id}}"
+}
+
+### Generate again: nothing new (expect created: 0, skipped: 2)
+POST {{baseUrl}}/invoices/generate
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "termId": "{{createTerm.response.body.id}}"
+}
+
+### The new term's invoices (each 26000.50, status UNPAID)
+GET {{baseUrl}}/invoices?termId={{createTerm.response.body.id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Principal can read invoices and fee structures
+GET {{baseUrl}}/fee-structures?termId={{createTerm.response.body.id}}
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### PARENT PORTAL: Jane's summary now includes Mary's 2027 invoice
+GET {{baseUrl}}/my/summary
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 409: fees are locked now that invoices exist
+PUT {{baseUrl}}/fee-structures/{{createStructure.response.body.id}}/items
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "name": "Tuition", "amount": 1 }
+  ]
+}
+
+### EXPECT 409: a second Form 1 structure for the same term
+POST {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_1",
+  "termId": "{{createTerm.response.body.id}}",
+  "items": [
+    { "name": "Tuition", "amount": 1000 }
+  ]
+}
+
+### EXPECT 409: duplicate academic year name
+POST {{baseUrl}}/academic-years
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "{{newYear}}",
+  "startDate": "2027-01-04",
+  "endDate": "2027-11-19"
+}
+
+### EXPECT 400: term outside the academic year
+POST {{baseUrl}}/academic-years/{{createYear.response.body.id}}/terms
+Authorization: Bearer {{loginAdmin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Term 9",
+  "startDate": "2026-12-01",
+  "endDate": "2027-03-01",
+  "dueDate": "2027-01-15"
+}
+
+### EXPECT 400: no fee structure for a Form 2 only run
+POST {{baseUrl}}/invoices/generate
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "termId": "{{createTerm.response.body.id}}",
+  "form": "FORM_2"
+}
+
+### EXPECT 400: duplicate fee item names
+POST {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_2",
+  "termId": "{{createTerm.response.body.id}}",
+  "items": [
+    { "name": "Tuition", "amount": 1000 },
+    { "name": "tuition", "amount": 2000 }
+  ]
+}
+
+### EXPECT 400: invalid amount (three decimals)
+POST {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_3",
+  "termId": "{{createTerm.response.body.id}}",
+  "items": [
+    { "name": "Tuition", "amount": 1000.123 }
+  ]
+}
+
+### EXPECT 400: empty items list
+POST {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_3",
+  "termId": "{{createTerm.response.body.id}}",
+  "items": []
+}
+
+### EXPECT 403: principal cannot create fee structures
+POST {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "form": "FORM_3",
+  "termId": "{{createTerm.response.body.id}}",
+  "items": [
+    { "name": "Tuition", "amount": 1000 }
+  ]
+}
+
+### EXPECT 403: principal cannot generate invoices
+POST {{baseUrl}}/invoices/generate
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "termId": "{{createTerm.response.body.id}}"
+}
+
+### EXPECT 403: bursar cannot create academic years (admin only)
+POST {{baseUrl}}/academic-years
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "2099",
+  "startDate": "2099-01-01",
+  "endDate": "2099-12-01"
+}
+
+### EXPECT 403: a parent cannot read the staff invoice list
+GET {{baseUrl}}/invoices
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot read fee structures
+GET {{baseUrl}}/fee-structures
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 403: staff cannot use the parent summary route
+GET {{baseUrl}}/my/summary
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/invoices
