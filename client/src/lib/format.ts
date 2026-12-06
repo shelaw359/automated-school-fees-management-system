@@ -24,6 +24,14 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-KE', {
   minute: '2-digit',
 })
 
+// The "en-CA" locale writes dates as YYYY-MM-DD, which compares correctly as text.
+const isoDayFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Nairobi',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
 /** Dates are always shown in Kenya time (East Africa Time). */
 export function formatDate(value: string | Date): string {
   return dateFormat.format(new Date(value))
@@ -31,4 +39,9 @@ export function formatDate(value: string | Date): string {
 
 export function formatDateTime(value: string | Date): string {
   return dateTimeFormat.format(new Date(value))
+}
+
+/** Today's date in Kenya as YYYY-MM-DD. */
+export function kenyaToday(): string {
+  return isoDayFormat.format(new Date())
 }

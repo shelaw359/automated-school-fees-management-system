@@ -2,10 +2,14 @@ import { Route, Routes } from 'react-router'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { STAFF_ROLES } from './auth/roles'
 import { AppShell } from './components/AppShell'
+import { PortalLayout } from './components/PortalLayout'
+import { ChildAccountPage } from './pages/ChildAccountPage'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFound } from './pages/NotFound'
 import { PortalHome } from './pages/PortalHome'
+import { ReceiptPage } from './pages/ReceiptPage'
+import { RemindersPage } from './pages/RemindersPage'
 import { StaffHome } from './pages/StaffHome'
 
 export default function App() {
@@ -17,7 +21,12 @@ export default function App() {
 
       <Route element={<ProtectedRoute allow={['PARENT']} />}>
         <Route element={<AppShell />}>
-          <Route path="/portal" element={<PortalHome />} />
+          <Route element={<PortalLayout />}>
+            <Route path="/portal" element={<PortalHome />} />
+            <Route path="/portal/children/:id" element={<ChildAccountPage />} />
+            <Route path="/portal/receipts/:receiptNumber" element={<ReceiptPage />} />
+            <Route path="/portal/reminders" element={<RemindersPage />} />
+          </Route>
         </Route>
       </Route>
 
