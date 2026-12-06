@@ -1,0 +1,46 @@
+import { ArrowRight } from 'lucide-react'
+import { Outlet, useNavigate } from 'react-router'
+import { useAuth } from '../auth/auth-context'
+import { homePathFor, roleLabel } from '../auth/roles'
+import { Logo } from './Logo'
+import { Badge, Button } from './ui'
+
+/** The frame around every signed-in page: header with the user's name, role and a log out button. */
+export function AppShell() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  if (!user) {
+    return null
+  }
+
+  function handleLogout() {
+    navigate('/', { replace: true })
+    logout()
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          <a href={homePathFor(user.role)} aria-label="EduFees home">
+            <Logo />
+          </a>
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-medium text-slate-900">{user.fullName}</p>
+              <p className="text-xs text-slate-500">{user.email}</p>
+            </div>
+            <Badge tone="info">{roleLabel(user.role)}</Badge>
+            <Button variant="secondary" size="sm" onClick={handleLogout}>
+              Log out <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
