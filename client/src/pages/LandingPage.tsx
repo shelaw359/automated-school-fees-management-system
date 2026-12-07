@@ -211,7 +211,7 @@ export function LandingPage() {
               <SectionHeading
                 eyebrow="Contact"
                 title="Talk to the school office"
-                intro="For fee questions, visit or call the school office. If you cannot sign in, ask the bursar to reset your password."
+                intro="For fee questions, visit or call the school office. If you cannot sign in, ask the school office to reset your password."
               />
               <ul className="mt-8 space-y-4 text-slate-700">
                 <li className="flex items-start gap-3">

@@ -12,6 +12,7 @@ export interface LoginResponse {
   user: AuthUser
 }
 
+export type FormLevel = 'FORM_1' | 'FORM_2' | 'FORM_3'
 export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID'
 export type PaymentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'MPESA'
@@ -23,6 +24,20 @@ export interface MoneyTotals {
   totalPaid: string
   balance: string
 }
+
+export interface Page<T> {
+  data: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface Stream {
+  id: string
+  name: string
+}
+
+// ---------- parent portal ----------
 
 export interface ChildSummary extends MoneyTotals {
   id: string
@@ -105,4 +120,88 @@ export interface ReminderRow {
     term: { name: string }
     student: { admissionNumber: string; firstName: string; lastName: string }
   }
+}
+
+// ---------- staff ----------
+
+export interface ParentListItem {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  isActive: boolean
+  createdAt: string
+  _count: { children: number }
+}
+
+export interface ParentChild {
+  id: string
+  admissionNumber: string
+  firstName: string
+  lastName: string
+  form: FormLevel
+  status: StudentStatus
+  stream: { id: string; name: string }
+}
+
+export interface ParentDetail {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  isActive: boolean
+  createdAt: string
+  children: ParentChild[]
+}
+
+export interface StaffStudent {
+  id: string
+  admissionNumber: string
+  firstName: string
+  lastName: string
+  form: FormLevel
+  status: StudentStatus
+  createdAt: string
+  updatedAt: string
+  stream: { id: string; name: string }
+  guardian: { id: string; fullName: string; email: string; phone: string | null }
+}
+
+export interface Term {
+  id: string
+  academicYearId: string
+  name: string
+  startDate: string
+  endDate: string
+  dueDate: string
+}
+
+export interface AcademicYear {
+  id: string
+  name: string
+  startDate: string
+  endDate: string
+  isCurrent: boolean
+  terms: Term[]
+}
+
+export interface FeeItem {
+  id: string
+  name: string
+  amount: string
+}
+
+export interface FeeStructure {
+  id: string
+  form: FormLevel
+  term: { id: string; name: string; academicYear: { name: string } }
+  items: FeeItem[]
+  total: string
+}
+
+export interface GenerateInvoicesResult {
+  term: string
+  created: number
+  skipped: number
+  formsWithoutFeeStructure: FormLevel[]
 }

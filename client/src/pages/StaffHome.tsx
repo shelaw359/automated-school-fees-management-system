@@ -1,21 +1,93 @@
+import { Link } from 'react-router'
 import { useAuth } from '../auth/auth-context'
-import { roleLabel } from '../auth/roles'
-import { Card } from '../components/ui'
+import { PageHeader } from '../components/PageHeader'
+import { Card, LinkButton } from '../components/ui'
+import { useApi } from '../lib/useApi'
+import type { Page, ParentListItem } from '../types'
+
+function CountCard<T>({
+  label,
+  path,
+  pick,
+  to,
+}: {
+  label: string
+  path: string
+  pick: (data: T) => number
+  to: string
+}) {
+  const { data, error } = useApi<T>(path)
+  return (
+    <Link
+      to={to}
+      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-800"
+    >
+      <p className="text-sm text-slate-600">{label}</p>
+      <p className="mt-1 text-3xl font-bold tracking-tight text-blue-900">
+        {data ? pick(data) : error ? '-' : '...'}
+      </p>
+    </Link>
+  )
+}
 
 export function StaffHome() {
   const { user } = useAuth()
   if (!user) {
     return null
   }
+  const canManage = user.role === 'BURSAR' || user.role === 'ADMIN'
+  const firstName = user.fullName.split(' ')[0]
+
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome, {user.fullName}</h1>
-      <p className="mt-1 text-slate-600">Your {roleLabel(user.role).toLowerCase()} dashboard will appear here.</p>
-      <Card className="mt-6">
-        <p className="text-sm text-slate-600">
-          Signed in as <span className="font-medium text-slate-900">{user.email}</span>
-        </p>
-      </Card>
+      <PageHeader
+        title={`Welcome, ${firstName}`}
+        description={
+          canManage
+            ? 'Register families, set fees and keep the school accounts up to date.'
+            : 'See the school roll and the fees set for each form.'
+        }
+      />
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <CountCard<Page<unknown>>
+          label="Active students"
+          path="/students?status=ACTIVE&pageSize=1"
+          pick={(data) => data.total}
+          to="/staff/students"
+        />
+        {canManage && (
+          <CountCard<ParentListItem[]>
+            label="Registered parents"
+            path="/parents"
+            pick={(data) => data.length}
+            to="/staff/parents"
+          />
+        )}
+        {canManage && (
+          <CountCard<Page<unknown>>
+            label="Payments awaiting verification"
+            path="/payments?status=PENDING&pageSize=1"
+            pick={(data) => data.total}
+            to="/staff"
+          />
+        )}
+      </div>
+
+      {canManage && (
+        <Card className="mt-8">
+          <h2 className="text-lg font-semibold text-slate-900">Quick actions</h2>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <LinkButton to="/staff/parents/new">Register a parent</LinkButton>
+            <LinkButton to="/staff/students/new" variant="secondary">
+              Register a student
+            </LinkButton>
+            <LinkButton to="/staff/fees" variant="secondary">
+              Set up fees
+            </LinkButton>
+          </div>
+        </Card>
+      )}
     </div>
   )
 }

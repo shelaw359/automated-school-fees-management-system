@@ -1,0 +1,57 @@
+import { Link, Outlet, useLocation } from 'react-router'
+import { useAuth } from '../auth/auth-context'
+import { STAFF_ROLES } from '../auth/roles'
+import type { Role } from '../types'
+
+interface Tab {
+  to: string
+  label: string
+  roles: Role[]
+  exact?: boolean
+}
+
+// Tabs are shown by role. The API enforces the same rules, so hiding a tab is only for tidiness.
+const tabs: Tab[] = [
+  { to: '/staff', label: 'Overview', roles: STAFF_ROLES, exact: true },
+  { to: '/staff/parents', label: 'Parents', roles: ['BURSAR', 'ADMIN'] },
+  { to: '/staff/students', label: 'Students', roles: STAFF_ROLES },
+  { to: '/staff/fees', label: 'Fees', roles: STAFF_ROLES },
+]
+
+/** The staff section tabs, shown above every staff page. */
+export function StaffLayout() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  if (!user) {
+    return null
+  }
+  return (
+    <div>
+      <nav
+        aria-label="Staff"
+        className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200 print:hidden"
+      >
+        {tabs
+          .filter((tab) => tab.roles.includes(user.role))
+          .map((tab) => {
+            const active = tab.exact ? pathname === tab.to : pathname.startsWith(tab.to)
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                aria-current={active ? 'page' : undefined}
+                className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium ${
+                  active
+                    ? 'border-blue-800 text-blue-900'
+                    : 'border-transparent text-slate-600 hover:text-blue-800'
+                }`}
+              >
+                {tab.label}
+              </Link>
+            )
+          })}
+      </nav>
+      <Outlet />
+    </div>
+  )
+}
