@@ -13,14 +13,19 @@ interface Tab {
 }
 
 // Tabs are shown by role. The API enforces the same rules, so hiding a tab is only for tidiness.
+// The principal's Overview is the fee collection report, so the principal has no separate Reports tab.
 const tabs: Tab[] = [
   { to: '/staff', label: 'Overview', roles: STAFF_ROLES, exact: true },
+  { to: '/staff/reports', label: 'Reports', roles: ['BURSAR', 'ADMIN'] },
   { to: '/staff/parents', label: 'Parents', roles: ['BURSAR', 'ADMIN'] },
   { to: '/staff/students', label: 'Students', roles: STAFF_ROLES },
   { to: '/staff/fees', label: 'Fees', roles: STAFF_ROLES },
   { to: '/staff/invoices', label: 'Invoices', roles: STAFF_ROLES },
   { to: '/staff/payments', label: 'Payments', roles: STAFF_ROLES, also: ['/staff/receipts'] },
   { to: '/staff/reminders', label: 'Reminders', roles: STAFF_ROLES },
+  { to: '/staff/users', label: 'Users', roles: ['ADMIN'] },
+  { to: '/staff/setup', label: 'Setup', roles: ['ADMIN'] },
+  { to: '/staff/audit', label: 'Activity', roles: ['ADMIN'] },
 ]
 
 /** The staff section tabs, shown above every staff page. */

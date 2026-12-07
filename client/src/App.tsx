@@ -4,6 +4,7 @@ import { STAFF_ROLES } from './auth/roles'
 import { AppShell } from './components/AppShell'
 import { PortalLayout } from './components/PortalLayout'
 import { StaffLayout } from './components/StaffLayout'
+import { AuditPage } from './pages/AuditPage'
 import { ChildAccountPage } from './pages/ChildAccountPage'
 import { FeesPage } from './pages/FeesPage'
 import { InvoiceDetailPage } from './pages/InvoiceDetailPage'
@@ -18,12 +19,16 @@ import { PaymentsPage } from './pages/PaymentsPage'
 import { PortalHome } from './pages/PortalHome'
 import { ReceiptPage } from './pages/ReceiptPage'
 import { RemindersPage } from './pages/RemindersPage'
+import { ReportsPage } from './pages/ReportsPage'
+import { SetupPage } from './pages/SetupPage'
 import { StaffHome } from './pages/StaffHome'
 import { StaffReceiptPage } from './pages/StaffReceiptPage'
 import { StaffRemindersPage } from './pages/StaffRemindersPage'
 import { StudentEditPage } from './pages/StudentEditPage'
 import { StudentNewPage } from './pages/StudentNewPage'
 import { StudentsPage } from './pages/StudentsPage'
+import { UserNewPage } from './pages/UserNewPage'
+import { UsersPage } from './pages/UsersPage'
 
 export default function App() {
   return (
@@ -56,11 +61,19 @@ export default function App() {
             <Route path="/staff/reminders" element={<StaffRemindersPage />} />
 
             <Route element={<ProtectedRoute allow={['BURSAR', 'ADMIN']} />}>
+              <Route path="/staff/reports" element={<ReportsPage />} />
               <Route path="/staff/parents" element={<ParentsPage />} />
               <Route path="/staff/parents/new" element={<ParentNewPage />} />
               <Route path="/staff/parents/:id" element={<ParentDetailPage />} />
               <Route path="/staff/students/new" element={<StudentNewPage />} />
               <Route path="/staff/students/:id" element={<StudentEditPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allow={['ADMIN']} />}>
+              <Route path="/staff/users" element={<UsersPage />} />
+              <Route path="/staff/users/new" element={<UserNewPage />} />
+              <Route path="/staff/setup" element={<SetupPage />} />
+              <Route path="/staff/audit" element={<AuditPage />} />
             </Route>
           </Route>
         </Route>

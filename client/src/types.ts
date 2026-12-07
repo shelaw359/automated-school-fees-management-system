@@ -315,3 +315,49 @@ export interface StaffReminder {
     }
   }
 }
+
+// ---------- reports, users and the activity log ----------
+
+export interface GroupTotals {
+  invoices: number
+  totalFees: string
+  collected: string
+  outstanding: string
+  collectionRate: number
+}
+
+export interface ReportSummary {
+  term: { id: string; name: string; academicYear: string; dueDate: string }
+  generatedAt: string
+  pendingPayments: number
+  totals: GroupTotals & {
+    statusCounts: { paid: number; partial: number; unpaid: number }
+    overdue: { count: number; amount: string }
+  }
+  byForm: (GroupTotals & { form: FormLevel })[]
+  byStream: (GroupTotals & { streamId: string; stream: string })[]
+  byClass: (GroupTotals & { form: FormLevel; streamId: string; stream: string })[]
+  collectionsByMethod: { method: PaymentMethod; count: number; amount: string; share: number }[]
+}
+
+export interface UserRow {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  role: Role
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AuditLogRow {
+  id: string
+  userId: string | null
+  action: string
+  entity: string
+  entityId: string | null
+  details: Record<string, string | number | boolean | null> | null
+  createdAt: string
+  user: { fullName: string; email: string; role: Role } | null
+}
