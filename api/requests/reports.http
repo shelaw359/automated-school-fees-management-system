@@ -1,0 +1,67 @@
+@baseUrl = http://localhost:3000
+@password = School@2026
+
+### Login as principal
+# @name loginPrincipal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "principal@school.test",
+  "password": "{{password}}"
+}
+
+### Login as bursar
+# @name loginBursar
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bursar@school.test",
+  "password": "{{password}}"
+}
+
+### Login as Jane Kamau (a parent)
+# @name loginJane
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.kamau@school.test",
+  "password": "{{password}}"
+}
+
+### Brian Kamau only has a Term 3 2026 invoice, so this gives that term's id
+# @name brian
+GET {{baseUrl}}/invoices?search=brian
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### Principal: summary for Term 3 2026
+### Untouched seed data gives totalFees 141000.00 and 5 invoices. Collected and the other
+### figures rise with the payments you verified while testing.
+# @name summary
+GET {{baseUrl}}/reports/summary?termId={{brian.response.body.$.data[0].term.id}}
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### Bursar may read it too
+GET {{baseUrl}}/reports/summary?termId={{brian.response.body.$.data[0].term.id}}
+Authorization: Bearer {{loginBursar.response.body.accessToken}}
+
+### EXPECT 403: a parent cannot read school-wide figures
+GET {{baseUrl}}/reports/summary?termId={{brian.response.body.$.data[0].term.id}}
+Authorization: Bearer {{loginJane.response.body.accessToken}}
+
+### EXPECT 400: term id is required
+GET {{baseUrl}}/reports/summary
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### EXPECT 400: not a valid id
+GET {{baseUrl}}/reports/summary?termId=not-an-id
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### EXPECT 404: a valid id that is not a term
+GET {{baseUrl}}/reports/summary?termId=00000000-0000-4000-8000-000000000000
+Authorization: Bearer {{loginPrincipal.response.body.accessToken}}
+
+### EXPECT 401: no token
+GET {{baseUrl}}/reports/summary?termId=00000000-0000-4000-8000-000000000000

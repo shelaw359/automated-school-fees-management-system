@@ -12,6 +12,7 @@ import { PaymentsModule } from "./payments/payments.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { ReceiptsModule } from "./receipts/receipts.module.js";
 import { RemindersModule } from "./reminders/reminders.module.js";
+import { ReportsModule } from "./reports/reports.module.js";
 import { StreamsModule } from "./streams/streams.module.js";
 import { StudentsModule } from "./students/students.module.js";
 import { UsersModule } from "./users/users.module.js";
@@ -32,6 +33,7 @@ import { UsersModule } from "./users/users.module.js";
     PaymentsModule,
     ReceiptsModule,
     RemindersModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
