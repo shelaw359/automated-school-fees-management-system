@@ -205,3 +205,113 @@ export interface GenerateInvoicesResult {
   skipped: number
   formsWithoutFeeStructure: FormLevel[]
 }
+// ---------- staff: invoices, payments, receipts and reminders ----------
+
+export interface StaffInvoice {
+  id: string
+  totalAmount: string
+  amountPaid: string
+  balance: string
+  status: InvoiceStatus
+  dueDate: string
+  createdAt: string
+  term: { id: string; name: string; academicYear: { name: string } }
+  student: {
+    id: string
+    admissionNumber: string
+    firstName: string
+    lastName: string
+    form: FormLevel
+    stream: { name: string }
+    guardian: { id: string; fullName: string; phone: string | null }
+  }
+}
+
+export interface StaffInvoiceDetail extends StaffInvoice {
+  payments: PaymentRow[]
+}
+
+export interface StaffPayment {
+  id: string
+  amount: string
+  method: PaymentMethod
+  reference: string | null
+  status: PaymentStatus
+  notes: string | null
+  createdAt: string
+  verifiedAt: string | null
+  recordedBy: { id: string; fullName: string }
+  verifiedBy: { id: string; fullName: string } | null
+  receipt: { receiptNumber: string; issuedAt: string } | null
+  invoice: {
+    id: string
+    totalAmount: string
+    amountPaid: string
+    balance: string
+    status: InvoiceStatus
+    term: { id: string; name: string }
+    student: {
+      id: string
+      admissionNumber: string
+      firstName: string
+      lastName: string
+      form: FormLevel
+      stream: { name: string }
+    }
+  }
+}
+
+export interface VerifyResult {
+  payment: StaffPayment
+  receipt: { receiptNumber: string; issuedAt: string }
+}
+
+export type ReminderMode = 'email' | 'console'
+
+export interface ReminderPreview {
+  today: string
+  intervalDays: number
+  mode: ReminderMode
+  totalParents: number
+  totalInvoices: number
+  totalOutstanding: string
+  parents: {
+    parent: { id: string; fullName: string; email: string }
+    total: string
+    invoices: {
+      id: string
+      balance: string
+      dueDate: string
+      term: string
+      student: { id: string; admissionNumber: string; name: string; form: FormLevel; stream: string }
+    }[]
+  }[]
+}
+
+export interface ReminderRunResult {
+  trigger: string
+  mode: ReminderMode
+  parentsReminded: number
+  remindersSent: number
+  failed: number
+  parents: { fullName: string; email: string; invoices: number; total: string; result: 'SENT' | 'FAILED' }[]
+}
+
+export interface StaffReminder {
+  id: string
+  channel: string
+  status: 'SENT' | 'FAILED'
+  error: string | null
+  sentAt: string
+  invoice: {
+    id: string
+    term: { name: string }
+    student: {
+      admissionNumber: string
+      firstName: string
+      lastName: string
+      form: FormLevel
+      guardian: { fullName: string; email: string }
+    }
+  }
+}

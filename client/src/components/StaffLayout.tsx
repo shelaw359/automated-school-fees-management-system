@@ -8,6 +8,8 @@ interface Tab {
   label: string
   roles: Role[]
   exact?: boolean
+  /** Other address prefixes that keep this tab highlighted. */
+  also?: string[]
 }
 
 // Tabs are shown by role. The API enforces the same rules, so hiding a tab is only for tidiness.
@@ -16,6 +18,9 @@ const tabs: Tab[] = [
   { to: '/staff/parents', label: 'Parents', roles: ['BURSAR', 'ADMIN'] },
   { to: '/staff/students', label: 'Students', roles: STAFF_ROLES },
   { to: '/staff/fees', label: 'Fees', roles: STAFF_ROLES },
+  { to: '/staff/invoices', label: 'Invoices', roles: STAFF_ROLES },
+  { to: '/staff/payments', label: 'Payments', roles: STAFF_ROLES, also: ['/staff/receipts'] },
+  { to: '/staff/reminders', label: 'Reminders', roles: STAFF_ROLES },
 ]
 
 /** The staff section tabs, shown above every staff page. */
@@ -34,7 +39,9 @@ export function StaffLayout() {
         {tabs
           .filter((tab) => tab.roles.includes(user.role))
           .map((tab) => {
-            const active = tab.exact ? pathname === tab.to : pathname.startsWith(tab.to)
+            const active = tab.exact
+              ? pathname === tab.to
+              : [tab.to, ...(tab.also ?? [])].some((prefix) => pathname.startsWith(prefix))
             return (
               <Link
                 key={tab.to}

@@ -7,43 +7,11 @@ import { controlClasses } from '../components/forms'
 import { PageHeader } from '../components/PageHeader'
 import { Alert, Button, Card, PageSpinner } from '../components/ui'
 import { api, getErrorMessage } from '../lib/api'
-import { formatKsh, kenyaToday } from '../lib/format'
+import { formatKsh } from '../lib/format'
 import { FORM_OPTIONS, formatForm } from '../lib/labels'
+import { defaultTermId, toTermOptions } from '../lib/terms'
 import { useApi } from '../lib/useApi'
 import type { AcademicYear, FeeStructure, FormLevel, GenerateInvoicesResult } from '../types'
-
-interface TermOption {
-  id: string
-  label: string
-  startDate: string
-  endDate: string
-}
-
-function toTermOptions(years: AcademicYear[]): TermOption[] {
-  return years
-    .flatMap((year) =>
-      year.terms.map((term) => ({
-        id: term.id,
-        label: `${term.name} ${year.name}`,
-        startDate: term.startDate,
-        endDate: term.endDate,
-      })),
-    )
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-}
-
-/** The term happening now, otherwise the most recent one that has started. */
-function defaultTermId(options: TermOption[]): string | undefined {
-  const today = kenyaToday()
-  const running = options.find(
-    (option) => option.startDate.slice(0, 10) <= today && today <= option.endDate.slice(0, 10),
-  )
-  if (running) {
-    return running.id
-  }
-  const started = options.filter((option) => option.startDate.slice(0, 10) <= today)
-  return (started.length > 0 ? started[started.length - 1] : options[0])?.id
-}
 
 function FormFeeCard({
   form,

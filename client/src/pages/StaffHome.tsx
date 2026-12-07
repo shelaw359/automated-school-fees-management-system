@@ -44,8 +44,8 @@ export function StaffHome() {
         title={`Welcome, ${firstName}`}
         description={
           canManage
-            ? 'Register families, set fees and keep the school accounts up to date.'
-            : 'See the school roll and the fees set for each form.'
+            ? 'Register families, set fees, record payments and keep the school accounts up to date.'
+            : 'See the school roll, the fees, invoices and payments.'
         }
       />
 
@@ -64,26 +64,30 @@ export function StaffHome() {
             to="/staff/parents"
           />
         )}
-        {canManage && (
-          <CountCard<Page<unknown>>
-            label="Payments awaiting verification"
-            path="/payments?status=PENDING&pageSize=1"
-            pick={(data) => data.total}
-            to="/staff"
-          />
-        )}
+        <CountCard<Page<unknown>>
+          label="Payments awaiting verification"
+          path="/payments?status=PENDING&pageSize=1"
+          pick={(data) => data.total}
+          to="/staff/payments"
+        />
       </div>
 
       {canManage && (
         <Card className="mt-8">
           <h2 className="text-lg font-semibold text-slate-900">Quick actions</h2>
           <div className="mt-4 flex flex-wrap gap-3">
-            <LinkButton to="/staff/parents/new">Register a parent</LinkButton>
+            <LinkButton to="/staff/payments">Verify payments</LinkButton>
+            <LinkButton to="/staff/invoices" variant="secondary">
+              Record a payment
+            </LinkButton>
+            <LinkButton to="/staff/parents/new" variant="secondary">
+              Register a parent
+            </LinkButton>
             <LinkButton to="/staff/students/new" variant="secondary">
               Register a student
             </LinkButton>
-            <LinkButton to="/staff/fees" variant="secondary">
-              Set up fees
+            <LinkButton to="/staff/reminders" variant="secondary">
+              Send reminders
             </LinkButton>
           </div>
         </Card>
