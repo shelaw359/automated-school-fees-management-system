@@ -1,4 +1,5 @@
 import { site } from '../config/site'
+import { InstallApp } from './InstallApp'
 import { Logo } from './Logo'
 
 const year = new Date().getFullYear()
@@ -14,6 +15,9 @@ export function Footer() {
               School fee management for {site.schoolName}: clear balances, automatic receipts and
               timely reminders.
             </p>
+            <div className="mt-4">
+              <InstallApp tone="dark" />
+            </div>
           </div>
           <nav aria-label="Footer" className="flex gap-10 text-sm">
             <div className="flex flex-col gap-2">

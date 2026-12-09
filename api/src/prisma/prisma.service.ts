@@ -11,6 +11,11 @@ export class PrismaService
   constructor(config: ConfigService) {
     const adapter = new PrismaPg({
       connectionString: config.getOrThrow<string>("DATABASE_URL"),
+      // Only needed when connecting from outside Render's private network.
+      ssl:
+        config.get<string>("DATABASE_SSL") === "true"
+          ? { rejectUnauthorized: false }
+          : undefined,
     });
     super({ adapter });
   }

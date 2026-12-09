@@ -1,5 +1,6 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
+import { assertSeedAllowed, sslOption } from "./seed-guard.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import {
@@ -11,7 +12,8 @@ import {
   StudentStatus,
 } from "../src/generated/prisma/enums.js";
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+assertSeedAllowed();
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL!, ssl: sslOption() });
 const prisma = new PrismaClient({ adapter });
 
 // Development demo password. Override with SEED_PASSWORD in .env if you like.

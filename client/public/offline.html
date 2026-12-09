@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1E40AF" />
+    <title>You are offline | EduFees</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { max-width: 420px; text-align: center; }
+      img { width: 72px; height: 72px; }
+      h1 { font-size: 1.5rem; margin: 16px 0 8px; }
+      p { color: #475569; line-height: 1.6; margin: 0 0 24px; }
+      button {
+        background: #1e40af;
+        color: #ffffff;
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 20px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover { background: #1e3a8a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You are offline</h1>
+      <p>
+        EduFees needs an internet connection to show fee balances and receipts. Check your
+        connection, then try again.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

@@ -22,7 +22,7 @@ import { site } from '../config/site'
 const heroPoints = [
   'All amounts in Kenyan shillings (KSh)',
   'Receipts issued automatically',
-  'Works on any phone, tablet or computer',
+  'Works on any phone, and installs like an app',
 ]
 
 const steps = [
