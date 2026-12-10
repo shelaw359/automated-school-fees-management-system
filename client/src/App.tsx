@@ -5,6 +5,7 @@ import { AppShell } from './components/AppShell'
 import { PortalLayout } from './components/PortalLayout'
 import { StaffLayout } from './components/StaffLayout'
 import { AuditPage } from './pages/AuditPage'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { ChildAccountPage } from './pages/ChildAccountPage'
 import { FeesPage } from './pages/FeesPage'
 import { InvoiceDetailPage } from './pages/InvoiceDetailPage'
@@ -36,6 +37,13 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login/parent" element={<LoginPage portal="parent" />} />
       <Route path="/login/staff" element={<LoginPage portal="staff" />} />
+
+      {/* Every signed-in user, whatever their role, can change their own password. */}
+      <Route element={<ProtectedRoute allow={['PARENT', ...STAFF_ROLES]} />}>
+        <Route element={<AppShell />}>
+          <Route path="/account/password" element={<ChangePasswordPage />} />
+        </Route>
+      </Route>
 
       <Route element={<ProtectedRoute allow={['PARENT']} />}>
         <Route element={<AppShell />}>

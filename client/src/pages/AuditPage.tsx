@@ -15,6 +15,7 @@ const ACTION_LABELS: Record<string, string> = {
   USER_ACTIVATED: 'Account activated',
   USER_DEACTIVATED: 'Account deactivated',
   PASSWORD_RESET: 'Password reset',
+  PASSWORD_CHANGED: 'Password changed',
   STREAM_CREATED: 'Stream added',
   PARENT_REGISTERED: 'Parent registered',
   PARENT_UPDATED: 'Parent updated',

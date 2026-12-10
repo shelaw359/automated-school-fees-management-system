@@ -1,5 +1,5 @@
-import { ArrowRight } from 'lucide-react'
-import { Outlet, useNavigate } from 'react-router'
+import { ArrowRight, KeyRound } from 'lucide-react'
+import { Link, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../auth/auth-context'
 import { homePathFor, roleLabel } from '../auth/roles'
 import { Logo } from './Logo'
@@ -26,12 +26,21 @@ export function AppShell() {
           <a href={homePathFor(user.role)} aria-label="EduFees home">
             <Logo />
           </a>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium text-slate-900">{user.fullName}</p>
               <p className="text-xs text-slate-500">{user.email}</p>
             </div>
             <Badge tone="info">{roleLabel(user.role)}</Badge>
+            <Link
+              to="/account/password"
+              aria-label="Change password"
+              title="Change password"
+              className="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              <KeyRound size={18} aria-hidden="true" />
+              <span className="hidden md:inline">Change password</span>
+            </Link>
             <Button variant="secondary" size="sm" onClick={handleLogout}>
               Log out <ArrowRight size={16} aria-hidden="true" />
             </Button>
