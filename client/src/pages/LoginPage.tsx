@@ -145,6 +145,7 @@ export function LoginPage({ portal }: { portal: Portal }) {
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
               {error && <Alert>{error}</Alert>}
+              {submitting && <Alert tone="info">Signing in. If the server has been idle, this can take up to a minute.</Alert>}
 
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-slate-800">
