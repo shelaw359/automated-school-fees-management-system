@@ -1,0 +1,41 @@
+name: Daily fee reminders
+
+on:
+  schedule:
+    # 05:00 UTC = 08:00 East Africa Time (EAT is UTC+3, no daylight saving)
+    - cron: "0 5 * * *"
+  workflow_dispatch: # lets the bursar or developer run it manually from the Actions tab
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger the reminders endpoint
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "API_URL and CRON_SECRET must be set as repository secrets."
+            exit 1
+          fi
+
+          # The free Render plan sleeps when idle, so the first request can take
+          # up to a minute. Allow a long wait and retry a few times.
+          status=$(curl --silent --show-error \
+            --output response.json --write-out "%{http_code}" \
+            --max-time 120 \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            --request POST \
+            --header "x-cron-secret: $CRON_SECRET" \
+            "$API_URL/reminders/run-scheduled")
+
+          echo "HTTP status: $status"
+          cat response.json
+          echo
+
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "Reminder run failed."
+            exit 1
+          fi
