@@ -98,7 +98,9 @@ Many schools still track fees in payment books and spreadsheets. That causes cal
 1. **Balances** are calculated by the system from verified payments. Nobody calculates them by hand.
 2. **Receipts** are issued automatically when a payment is verified, with sequential unique numbers (for example `RCT-2026-000003`).
 3. **Invoices** for a whole term are generated in one action, skipping students who already have one.
-4. **Fee reminders** (the advanced feature) are sent to parents with overdue fees, one message per parent listing each child, at most once every 7 days per invoice. They run automatically every morning at 08:00 East Africa Time through a scheduled GitHub Actions job, and the bursar can also send them on demand.
+4. **Fee reminders** (the advanced feature) automatically identify parents with overdue fees and prepare one message per parent listing each child, at most once every 7 days per invoice. They run automatically every morning at 08:00 East Africa Time through a scheduled GitHub Actions job, and the bursar can also trigger them on demand. Every reminder is recorded in the system.
+
+   **Email delivery limitation:** Real email delivery is supported through the Resend API when a valid API key is configured. In the live demonstration, no Resend API key is configured, so reminders are generated, recorded and logged in the system but are not actually delivered to parents by email.
 5. **The activity log** records every important action automatically.
 
 ### Business rules the system enforces
