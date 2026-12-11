@@ -2,7 +2,7 @@
 
 EduFees is a web application that lets a secondary school manage student fees, payments, receipts and balances in one place, and lets parents check their children's fee accounts themselves. It is built for a school that follows Kenya's CBC structure: **Form 1 to Form 3, with four streams (East, West, North and South) in every form.**
 
-**Capstone project:** PLP Africa AI Safari 2026, Week 6. Built solo by Shelton Wafula Sifuna.
+**Capstone project:** Full Stack Software Engineering, Week 6. Built solo by Shelton Wafula Sifuna.
 **UN Sustainable Development Goals:** SDG 4 (Quality Education), supporting SDG 16 (Peace, Justice and Strong Institutions).
 
 ---
