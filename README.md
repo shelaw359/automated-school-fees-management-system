@@ -56,7 +56,7 @@ Parents sign in at **Parent Portal Login**. Staff sign in at **Staff Login**. Pl
 | ![Receipt](docs/screenshots/05-payment-receipt.png) **Printable receipt** | ![Phone view](docs/screenshots/06-mobile-view.png) **The parent portal on a phone** |
 | ![Fees](docs/screenshots/07-fees-management.png) **Fees set per form and term** | ![Invoices](docs/screenshots/08-invoices.png) **Invoices with filters** |
 | ![Record payment](docs/screenshots/09-record-payment.png) **Recording a payment** | ![Verify payments](docs/screenshots/10-verify-payments.png) **Verify or reject payments** |
-| ![Reminders](docs/screenshots/11-parent-reminders.png) **Fee reminders: who is due and the history** | ![Principal report](docs/screenshots/12-principal-report.png) **Principal's collection report** |
+![Reminders](docs/screenshots/11-bursar-fee-reminders.png) **Bursar: fee reminders, overdue accounts and reminder history**
 | ![Users](docs/screenshots/13-user-management.png) **Administrator: users** | ![Activity log](docs/screenshots/14-activity-log.png) **Administrator: activity log** |
 
 ---
