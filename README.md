@@ -47,8 +47,6 @@ Parents sign in at **Parent Portal Login**. Staff sign in at **Staff Login**. Pl
 
 ## Screenshots
 
-## Screenshots
-
 | | |
 |---|---|
 | ![Landing page](docs/screenshots/01-landing.png) **Landing page** | ![Parent login](docs/screenshots/02-parent-login.png) **Parent login with demo accounts** |
@@ -56,7 +54,7 @@ Parents sign in at **Parent Portal Login**. Staff sign in at **Staff Login**. Pl
 | ![Receipt](docs/screenshots/05-payment-receipt.png) **Printable receipt** | ![Phone view](docs/screenshots/06-mobile-view.png) **The parent portal on a phone** |
 | ![Fees](docs/screenshots/07-fees-management.png) **Fees set per form and term** | ![Invoices](docs/screenshots/08-invoices.png) **Invoices with filters** |
 | ![Record payment](docs/screenshots/09-record-payment.png) **Recording a payment** | ![Verify payments](docs/screenshots/10-verify-payments.png) **Verify or reject payments** |
-![Reminders](docs/screenshots/11-bursar-fee-reminders.png) **Bursar: fee reminders, overdue accounts and reminder history**
+| ![Reminders](docs/screenshots/11-parent-reminders.png) **Fee reminders: overdue accounts and reminder history** | ![Principal report](docs/screenshots/12-principal-report.png) **Principal: fee collection report** |
 | ![Users](docs/screenshots/13-user-management.png) **Administrator: users** | ![Activity log](docs/screenshots/14-activity-log.png) **Administrator: activity log** |
 
 ---
@@ -100,7 +98,7 @@ Many schools still track fees in payment books and spreadsheets. That causes cal
 1. **Balances** are calculated by the system from verified payments. Nobody calculates them by hand.
 2. **Receipts** are issued automatically when a payment is verified, with sequential unique numbers (for example `RCT-2026-000003`).
 3. **Invoices** for a whole term are generated in one action, skipping students who already have one.
-4. **Fee reminders** (the advanced feature) automatically identify parents with overdue fees and prepare one message per parent listing each child, at most once every 7 days per invoice. They run automatically every morning at 08:00 East Africa Time through a scheduled GitHub Actions job, and the bursar can also trigger them on demand. Every reminder is recorded in the system.
+4. **Fee reminders** (the advanced feature) automatically identify parents with overdue fees and prepare one message per parent listing each child, at most once every 7 days per invoice. They run automatically every morning at 08:00 East Africa Time through a scheduled GitHub Actions job, and the bursar can also trigger them on demand. Every reminder is recorded in the system (one history entry per invoice).
 
    **Email delivery limitation:** Real email delivery is supported through the Resend API when a valid API key is configured. In the live demonstration, no Resend API key is configured, so reminders are generated, recorded and logged in the system but are not actually delivered to parents by email.
 5. **The activity log** records every important action automatically.
